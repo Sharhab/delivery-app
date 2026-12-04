@@ -1,144 +1,121 @@
-import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { View, Text, StyleSheet } from 'react-native';
-import MapView, { Marker } from 'react-native-maps';
-import * as Location from 'expo-location';
+import React from "react";
+import { View, Text, StyleSheet } from "react-native";
+import { NativeStackScreenProps } from "@react-navigation/native-stack";
+import type { RootStackParamList } from "../types/navigation";
 
-type LatLng = { latitude: number; longitude: number };
+type Props = NativeStackScreenProps<RootStackParamList, "Tracking">;
 
-export default function TrackingScreen({ route }: any) {
+export default function TrackingScreen({ route }: Props) {
   const { orderId, shopId, paystackRef } = route.params || {};
 
-  const mapRef = useRef<MapView | null>(null);
-
-  const [userLoc, setUserLoc] = useState<LatLng | null>(null);
-  const [driverLoc, setDriverLoc] = useState<LatLng | null>(null);
-
-  const [statusText, setStatusText] = useState('Finding a rider… 🛰️');
-
-  // Get user location + init driver location
-  useEffect(() => {
-    let mounted = true;
-
-    (async () => {
-      const { status } = await Location.requestForegroundPermissionsAsync();
-      if (status !== 'granted') {
-        if (mounted) setStatusText('Location permission needed to track delivery.');
-        return;
-      }
-
-      const loc = await Location.getCurrentPositionAsync({});
-      const user = { latitude: loc.coords.latitude, longitude: loc.coords.longitude };
-
-      if (!mounted) return;
-
-      setUserLoc(user);
-
-      // Start driver a bit away
-      const startDriver = { latitude: user.latitude + 0.01, longitude: user.longitude - 0.01 };
-      setDriverLoc(startDriver);
-
-      // After a moment, show “on the way”
-      setTimeout(() => {
-        if (mounted) setStatusText('Driver is on the way 🚴');
-      }, 1200);
-    })();
-
-    return () => {
-      mounted = false;
-    };
-  }, []);
-
-  // Simulate driver moving towards user (stable interval; no dependency loop)
-  useEffect(() => {
-    if (!userLoc) return;
-
-    const id = setInterval(() => {
-      setDriverLoc((prev) => {
-        if (!prev) return prev;
-
-        const lat = prev.latitude + (userLoc.latitude - prev.latitude) * 0.10;
-        const lng = prev.longitude + (userLoc.longitude - prev.longitude) * 0.10;
-
-        const next = { latitude: lat, longitude: lng };
-
-        // Update status when close
-        const dLat = Math.abs(userLoc.latitude - lat);
-        const dLng = Math.abs(userLoc.longitude - lng);
-
-        if (dLat < 0.0015 && dLng < 0.0015) {
-          setStatusText('Arriving now… 🚪');
-        }
-
-        return next;
-      });
-    }, 1200);
-
-    return () => clearInterval(id);
-  }, [userLoc]);
-
-  // Region fallback (Lagos) or user region
-  const region = useMemo(() => {
-    if (!userLoc) {
-      return {
-        latitude: 6.5244,
-        longitude: 3.3792,
-        latitudeDelta: 0.08,
-        longitudeDelta: 0.08,
-      };
-    }
-    return {
-      latitude: userLoc.latitude,
-      longitude: userLoc.longitude,
-      latitudeDelta: 0.05,
-      longitudeDelta: 0.05,
-    };
-  }, [userLoc]);
-
-  // Fit map to both markers when available
-  useEffect(() => {
-    if (!mapRef.current || !userLoc || !driverLoc) return;
-
-    mapRef.current.fitToCoordinates([userLoc, driverLoc], {
-      edgePadding: { top: 120, right: 60, bottom: 80, left: 60 },
-      animated: true,
-    });
-  }, [userLoc, driverLoc]);
-
   return (
-    <View style={{ flex: 1 }}>
-      <View style={styles.top}>
-        <Text style={styles.title}>Order Tracking</Text>
-
-        <Text style={styles.sub}>Order ID: {orderId}</Text>
-        {!!shopId && <Text style={styles.sub}>Shop: {shopId}</Text>}
-        {!!paystackRef && <Text style={styles.sub}>Paystack Ref: {paystackRef}</Text>}
-
-        <Text style={styles.badge}>{statusText}</Text>
+    <View style={styles.container}>
+      <View style={styles.iconWrap}>
+        <Text style={styles.icon}>📦</Text>
       </View>
 
-      <MapView
-ref={(r) => {
-  mapRef.current = r;
-}}
-style={{ flex: 1 }}
-        initialRegion={region}
-        region={region}
-      >
-        {userLoc && <Marker coordinate={userLoc} title="You" />}
-        {driverLoc && <Marker coordinate={driverLoc} title="Driver" />}
-      </MapView>
+      <Text style={styles.title}>Order received</Text>
+      <Text style={styles.message}>
+        Your payment has been processed and your order has been received.
+        Delivery updates will appear here when the shop and rider provide them.
+      </Text>
+
+      <View style={styles.card}>
+        <Text style={styles.label}>Current status</Text>
+        <Text style={styles.status}>Waiting for shop confirmation</Text>
+
+        {!!orderId && (
+          <>
+            <Text style={styles.label}>Order ID</Text>
+            <Text style={styles.value}>{orderId}</Text>
+          </>
+        )}
+
+        {!!shopId && (
+          <>
+            <Text style={styles.label}>Shop</Text>
+            <Text style={styles.value}>{shopId}</Text>
+          </>
+        )}
+
+        {!!paystackRef && (
+          <>
+            <Text style={styles.label}>Payment reference</Text>
+            <Text style={styles.value}>{paystackRef}</Text>
+          </>
+        )}
+      </View>
+
+      <Text style={styles.note}>
+        Live driver location is not available yet. This screen will not display
+        a simulated rider or estimated movement.
+      </Text>
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  top: {
-    padding: 16,
-    backgroundColor: '#fff',
-    borderBottomWidth: 1,
-    borderBottomColor: 'rgba(0,0,0,0.06)',
+  container: {
+    flex: 1,
+    backgroundColor: "#f8fafc",
+    padding: 24,
+    justifyContent: "center",
   },
-  title: { fontSize: 18, fontWeight: '900' },
-  sub: { marginTop: 4, color: '#555' },
-  badge: { marginTop: 10, fontWeight: '900', color: '#0a7' },
+  iconWrap: {
+    width: 76,
+    height: 76,
+    borderRadius: 24,
+    backgroundColor: "#e0f2fe",
+    alignItems: "center",
+    justifyContent: "center",
+    alignSelf: "center",
+    marginBottom: 20,
+  },
+  icon: { fontSize: 36 },
+  title: {
+    fontSize: 25,
+    fontWeight: "900",
+    color: "#0f172a",
+    textAlign: "center",
+  },
+  message: {
+    marginTop: 10,
+    color: "#475569",
+    fontSize: 15,
+    lineHeight: 23,
+    textAlign: "center",
+  },
+  card: {
+    marginTop: 26,
+    padding: 18,
+    borderRadius: 18,
+    backgroundColor: "#fff",
+    borderWidth: 1,
+    borderColor: "#e2e8f0",
+  },
+  label: {
+    marginTop: 12,
+    color: "#64748b",
+    fontSize: 12,
+    fontWeight: "700",
+    textTransform: "uppercase",
+  },
+  status: {
+    marginTop: 5,
+    color: "#0f766e",
+    fontSize: 16,
+    fontWeight: "800",
+  },
+  value: {
+    marginTop: 4,
+    color: "#0f172a",
+    fontSize: 14,
+  },
+  note: {
+    marginTop: 18,
+    color: "#64748b",
+    fontSize: 12,
+    lineHeight: 18,
+    textAlign: "center",
+  },
 });
