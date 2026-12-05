@@ -339,9 +339,6 @@ export default function HomeScreen({ navigation }: Props) {
         <View style={{ height: 14 }} />
         <ReadyRiderCard />
 
-        <View style={styles.futureSpace}>
-          <Text style={styles.futureHint}>Space reserved for next section</Text>
-        </View>
       </ScrollView>
     </View>
   );
@@ -783,15 +780,4 @@ const styles = StyleSheet.create({
     fontWeight: '900',
     fontSize: 12,
   },
-  futureSpace: {
-    marginTop: 18,
-    height: 220,
-    borderRadius: 18,
-    borderWidth: 1,
-    borderColor: 'rgba(0,0,0,0.06)',
-    backgroundColor: 'rgba(0,0,0,0.02)',
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  futureHint: { color: 'rgba(0,0,0,0.35)', fontWeight: '800' },
 });
