@@ -1,7 +1,7 @@
 {
   "expo": {
     "name": "AW Delivery",
-    "slug": "delivery-app",
+    "slug": "aw-delivery",
     "version": "1.0.0",
     "orientation": "portrait",
     "icon": "./assets/icon.png",
@@ -49,8 +49,9 @@
     },
     "extra": {
       "eas": {
-        "projectId": "ce1f305e-df5f-4330-b22a-5042785e201d"
+        "projectId": "0ce5b90f-7f8d-4854-9fbc-7739c30aca15"
       }
-    }
+    },
+    "owner": "sharha1"
   }
 }
