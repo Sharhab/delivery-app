@@ -15,6 +15,7 @@ import {
 import { NativeStackScreenProps } from '@react-navigation/native-stack';
 import { LinearGradient } from 'expo-linear-gradient';
 import { StatusBar } from 'expo-status-bar';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import MaskedView from '@react-native-masked-view/masked-view';
 
 import type { RootStackParamList } from '../types/navigation';
@@ -293,7 +294,7 @@ export default function HomeScreen({ navigation }: Props) {
 
       <ScrollView
         showsVerticalScrollIndicator={false}
-        contentContainerStyle={[styles.page, { paddingTop: HERO_HEIGHT + 14 }]}
+        contentContainerStyle={[styles.page, { paddingTop: HERO_HEIGHT + insets.top + 14 }]}
       >
         <WelcomeBlock query={query} setQuery={setQuery} />
 
@@ -432,33 +433,10 @@ function HeroSticky() {
 
       <View style={styles.heroContentRow}>
         <Animated.View style={{ transform: [{ scale }] }}>
-          <LinearGradient
-            colors={['#0b1020', '#1f2937', '#020617']}
-            start={{ x: 0, y: 0 }}
-            end={{ x: 1, y: 1 }}
-            style={styles.heroLogo}
-          >
-            <Text style={styles.heroLogoText}>AW</Text>
-
-            <Animated.View
-              pointerEvents="none"
-              style={[styles.heroGlow, { opacity: glowOpacity }]}
-            />
-            <Animated.View
-              pointerEvents="none"
-              style={[styles.heroRing, { transform: [{ rotate }] }]}
-            />
-            <Animated.View
-              pointerEvents="none"
-              style={[
-                styles.heroSweep,
-                {
-                  opacity: sweepOpacity,
-                  transform: [{ rotate: '20deg' }, { translateX: sweepX }],
-                },
-              ]}
-            />
-          </LinearGradient>
+          <View style={styles.heroLogoFrame}>
+            <Image source={require('../../assets/icon.png')} style={styles.heroLogoImage} resizeMode="contain" accessibilityLabel="Auta Waziri Delivery logo" />
+            <Animated.View pointerEvents="none" style={[styles.heroGlow, { opacity: glowOpacity }]} />
+          </View>
         </Animated.View>
 
         <View style={styles.heroTextWrap}>
@@ -564,25 +542,17 @@ const styles = StyleSheet.create({
   },
   heroShadowLayer: { ...StyleSheet.absoluteFillObject, backgroundColor: 'rgba(0,0,0,0.02)' },
   heroContentRow: { flexDirection: 'row', alignItems: 'center', gap: 12 },
-  heroLogo: {
-    width: 54,
-    height: 54,
+  heroLogoFrame: {
+    width: 58,
+    height: 58,
     borderRadius: 18,
     alignItems: 'center',
     justifyContent: 'center',
-    elevation: 14,
+    backgroundColor: '#111827',
+    elevation: 8,
     overflow: 'hidden',
   },
-  heroLogoText: {
-    color: '#d3ad12',
-    fontWeight: '900',
-    letterSpacing: 1,
-    fontSize: 16,
-    zIndex: 2,
-    textShadowColor: 'rgba(0,0,0,0.75)',
-    textShadowOffset: { width: 0, height: 2 },
-    textShadowRadius: 5,
-  },
+  heroLogoImage: { width: '100%', height: '100%' },
   heroGlow: {
     position: 'absolute',
     width: 40,
