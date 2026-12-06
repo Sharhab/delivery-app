@@ -436,15 +436,13 @@ export default function PaystackScreen({
       }
 
       clear();
-
-      navigation.replace(
-        "Tracking",
-        {
-          orderId,
-          shopId,
-          paystackRef,
-        }
-      );
+      if (!order.trackingToken) throw new Error("Order was created but private tracking details were not returned.");
+      navigation.replace("Tracking", {
+        orderId,
+        shopId,
+        paystackRef,
+        trackingToken: order.trackingToken,
+      });
     } catch (error: any) {
       console.log(
         "CREATE ORDER ERROR =>",
