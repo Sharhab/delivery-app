@@ -2,6 +2,7 @@ import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
   View,
   Text,
+  Image,
   Pressable,
   StyleSheet,
   Dimensions,
@@ -249,6 +250,7 @@ function ReadyRiderCard() {
 }
 
 export default function HomeScreen({ navigation }: Props) {
+  const insets = useSafeAreaInsets();
   const [query, setQuery] = useState('');
   const [liveCategories] = useState<any[] | null>(null);
 
