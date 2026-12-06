@@ -66,13 +66,17 @@ export type RootStackParamList = {
     address?: string;
     note?: string;
     _rider?: RiderPayload;
+    _restaurant?: RestaurantOrderPayload;
   };
 
   Tracking: {
     orderId: string;
     shopId?: string;
     paystackRef?: string;
+    trackingToken: string;
   };
+
+  RestaurantRequest: { shop: { _id: string; name: string; description?: string; categoryKey: string; location: { address?: string; lat: number; lng: number } } };
 
   RiderRequest:
     | {
