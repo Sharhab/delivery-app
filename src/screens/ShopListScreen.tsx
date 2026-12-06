@@ -209,7 +209,7 @@ export default function ShopListScreen({ route, navigation }: Props) {
             >
               <Text style={styles.infoTitle}>Choose a shop</Text>
               <Text style={styles.infoText}>
-                Browse stylish shop cards, check their open status, and tap any one to view the full menu.
+                Choose a restaurant, enter what you want the rider to buy, and set your delivery location.
               </Text>
             </LinearGradient>
           </View>
@@ -224,7 +224,7 @@ export default function ShopListScreen({ route, navigation }: Props) {
                 styles.cardShell,
                 pressed ? styles.cardPressed : null,
               ]}
-              onPress={() => navigation.navigate('Menu', { shopId: item._id })}
+              onPress={() => navigation.navigate('RestaurantRequest', { shop: item })}
             >
               <LinearGradient
                 colors={['rgba(255,255,255,0.98)', 'rgba(248,250,252,0.94)']}
@@ -322,7 +322,7 @@ export default function ShopListScreen({ route, navigation }: Props) {
                       end={{ x: 1, y: 1 }}
                       style={styles.viewMenuBtn}
                     >
-                      <Text style={styles.viewMenuText}>View Menu</Text>
+                      <Text style={styles.viewMenuText}>Request Rider</Text>
                     </LinearGradient>
                   </View>
                 </View>
