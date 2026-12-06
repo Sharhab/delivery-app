@@ -34,11 +34,7 @@ type PaystackMsg =
       status: "cancel";
     };
 
-type CreatedOrder = {
-  _id?: string;
-  id?: string;
-  orderId?: string;
-};
+type CreatedOrder = { _id?: string; id?: string; orderId?: string; trackingToken?: string; };
 
 export default function PaystackScreen({
   route,
@@ -53,6 +49,7 @@ export default function PaystackScreen({
     address,
     note,
     _rider,
+    _restaurant,
   } = params;
 
   const { clear, lines } = useCart();
@@ -293,6 +290,23 @@ export default function PaystackScreen({
     return order;
   }
 
+  async function createRestaurantOrder(paystackRef: string) {
+    if (!_restaurant) throw new Error("Restaurant delivery details are missing");
+    return api.post<CreatedOrder>("/orders", {
+      type: "restaurant_delivery",
+      shopId: _restaurant.shopId,
+      customerName: _restaurant.customerName,
+      customerPhone: _restaurant.customerPhone,
+      deliveryAddress: _restaurant.dropoff.address,
+      address: _restaurant.dropoff.address,
+      dropoff: { latitude: _restaurant.dropoff.latitude, longitude: _restaurant.dropoff.longitude },
+      bikeId: _restaurant.bikeId,
+      note: note || "",
+      paymentMethod: "paystack",
+      paystackRef,
+    });
+  }
+
   async function createShopOrder(
     paystackRef: string
   ) {
@@ -360,6 +374,14 @@ export default function PaystackScreen({
     setProcessing(true);
 
     try {
+      if (_restaurant) {
+        const order = await createRestaurantOrder(paystackRef);
+        const orderId = order?._id || order?.id || order?.orderId;
+        if (!orderId || !order.trackingToken) throw new Error("Order was created but private tracking details were not returned.");
+        clear();
+        navigation.replace("Tracking", { orderId, shopId: _restaurant.shopId, paystackRef, trackingToken: order.trackingToken });
+        return;
+      }
       if (_rider) {
         const order =
           await createRiderOrder(
