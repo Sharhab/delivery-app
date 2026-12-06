@@ -21,6 +21,8 @@ export type RiderPayload = {
   phone?: string;
 };
 
+export type RestaurantOrderPayload = { shopId: string; customerName: string; customerPhone: string; pickup: LocationPoint; dropoff: LocationPoint; bikeId: string; distanceKm: number; };
+
 export type RootStackParamList = {
   Home: undefined;
 
