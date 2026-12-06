@@ -301,6 +301,7 @@ export default function PaystackScreen({
       address: _restaurant.dropoff.address,
       dropoff: { latitude: _restaurant.dropoff.latitude, longitude: _restaurant.dropoff.longitude },
       bikeId: _restaurant.bikeId,
+      quoteToken: _restaurant.quoteToken,
       note: note || "",
       paymentMethod: "paystack",
       paystackRef,
