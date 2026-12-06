@@ -36,7 +36,7 @@ const STATUS_LABELS: Record<string, string> = {
 };
 
 export default function TrackingScreen({ route }: Props) {
-  const { orderId, shopId, paystackRef } = route.params || {};
+  const { orderId, shopId, paystackRef, trackingToken } = route.params || {};
   const [order, setOrder] = useState<OrderDetails | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
@@ -50,8 +50,12 @@ export default function TrackingScreen({ route }: Props) {
 
     try {
       setError("");
+      if (!trackingToken) {
+        throw new Error("Private tracking access is missing. Please contact AW Delivery support with your order reference.");
+      }
       const result = await api.get<OrderDetails>(
-        `/orders/${encodeURIComponent(orderId)}`
+        `/orders/${encodeURIComponent(orderId)}`,
+        { "x-order-tracking-token": trackingToken }
       );
       setOrder(result);
     } catch (err) {
@@ -61,7 +65,7 @@ export default function TrackingScreen({ route }: Props) {
     } finally {
       setLoading(false);
     }
-  }, [orderId]);
+  }, [orderId, trackingToken]);
 
   useEffect(() => {
     loadOrder();
