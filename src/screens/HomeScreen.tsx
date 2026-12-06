@@ -439,21 +439,21 @@ function HeroSticky() {
         <View style={styles.heroTextWrap}>
           <View style={styles.heroBrandTopRow}>
             <GradientText
-              text="Auta"
-              colors={['#facc15', '#fb923c', '#f97316']}
+              text="AW"
+              colors={['#b8860b', '#facc15', '#fff1a8']}
               style={styles.heroBrandTop}
             />
             <View style={{ width: 8 }} />
             <GradientText
-              text="Waziri"
-              colors={['#a78bfa', '#6366f1', '#3b82f6']}
+              text="Delivery"
+              colors={['#064e3b', '#047857', '#10b981']}
               style={styles.heroBrandTop}
             />
           </View>
 
           <GradientText
-            text="Delivery Place"
-            colors={['#111827', '#334155', '#0f172a']}
+            text="Request • Buy • Deliver"
+            colors={['#064e3b', '#047857', '#0f172a']}
             style={styles.heroBrandSub}
           />
         </View>
