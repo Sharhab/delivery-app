@@ -10,7 +10,7 @@
     "splash": {
       "image": "./assets/splash-icon.png",
       "resizeMode": "contain",
-      "backgroundColor": "#ffffff"
+      "backgroundColor": "#062d21"
     },
     "plugins": [
       [
@@ -39,7 +39,7 @@
       "package": "com.awdelivery.myapp",
       "adaptiveIcon": {
         "foregroundImage": "./assets/adaptive-icon.png",
-        "backgroundColor": "#ffffff"
+        "backgroundColor": "#062d21"
       },
       "edgeToEdgeEnabled": true,
       "predictiveBackGestureEnabled": false
