@@ -68,7 +68,8 @@ async function request<T>(
 }
 
 export const api = {
-  get: <T>(path: string) => request<T>(path),
+  get: <T>(path: string, headers?: HeadersInit) =>
+    request<T>(path, { headers }),
 
   post: <T>(path: string, json: unknown) =>
     request<T>(path, {
