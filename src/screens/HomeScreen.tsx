@@ -431,7 +431,7 @@ function HeroSticky() {
       <View style={styles.heroContentRow}>
         <Animated.View style={{ transform: [{ scale }] }}>
           <View style={styles.heroLogoFrame}>
-            <Image source={require('../../assets/icon.png')} style={styles.heroLogoImage} resizeMode="contain" accessibilityLabel="Auta Waziri Delivery logo" />
+            <Image source={require('../../assets/icon.png')} style={styles.heroLogoImage} resizeMode="contain" accessibilityLabel="AW Delivery logo" />
             <Animated.View pointerEvents="none" style={[styles.heroGlow, { opacity: glowOpacity }]} />
           </View>
         </Animated.View>
