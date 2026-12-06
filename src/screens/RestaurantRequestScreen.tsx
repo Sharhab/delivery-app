@@ -27,6 +27,7 @@ export default function RestaurantRequestScreen({ route, navigation }: Props) {
   const [email,setEmail] = useState("customer@email.com");
   const [instructions,setInstructions] = useState("");
   const [error,setError] = useState("");
+  const [quoting,setQuoting] = useState(false);
 
   useEffect(() => {
     let active=true;
@@ -44,12 +45,24 @@ export default function RestaurantRequestScreen({ route, navigation }: Props) {
   const distance=useMemo(()=>dropoff?km(pickup,dropoff):0,[dropoff,shop.location.lat,shop.location.lng]);
   const fee=bike&&distance>0?Math.max(Number(bike.baseFare||0),Math.round(Number(bike.baseFare||0)+distance*Number(bike.pricePerKm||0))):0;
 
-  function continuePayment(){
+  async function continuePayment(){
     if(!Number.isFinite(pickup.latitude)||!Number.isFinite(pickup.longitude)){Alert.alert("Restaurant GPS missing","This restaurant has not saved valid pickup coordinates.");return;}
     if(!dropoff||!isKadunaAddress(dropoff.address)){Alert.alert("Delivery location required",serviceAreaMessage());return;}
     if(name.trim().length<2||phone.replace(/\D/g,"").length<10){Alert.alert("Customer details required","Enter your full name and valid phone number.");return;}
     if(!bike||fee<=0){Alert.alert("Delivery unavailable","Choose an available delivery option.");return;}
-    navigation.navigate("Paystack",{amount:fee,email:email.trim()||"customer@email.com",shopId:shop._id,address:dropoff.address,note:instructions.trim(),_restaurant:{shopId:shop._id,customerName:name.trim(),customerPhone:phone.trim(),pickup,dropoff,bikeId:bike._id,distanceKm:distance}});
+    try {
+      setQuoting(true);
+      const quote = await api.post<{ quoteToken: string; distanceKm: number; deliveryFee: number }>("/orders/restaurant-quote", {
+        shopId: shop._id,
+        bikeId: bike._id,
+        deliveryAddress: dropoff.address,
+        dropoff: { latitude: dropoff.latitude, longitude: dropoff.longitude, address: dropoff.address },
+      });
+      if (!quote?.quoteToken || !Number.isFinite(Number(quote.deliveryFee)) || Number(quote.deliveryFee) <= 0) throw new Error("The server did not return a valid delivery quote.");
+      navigation.navigate("Paystack",{amount:Number(quote.deliveryFee),email:email.trim()||"customer@email.com",shopId:shop._id,address:dropoff.address,note:instructions.trim(),_restaurant:{shopId:shop._id,customerName:name.trim(),customerPhone:phone.trim(),pickup,dropoff,bikeId:bike._id,distanceKm:Number(quote.distanceKm),quoteToken:quote.quoteToken}});
+    } catch (e: any) {
+      Alert.alert("Unable to calculate delivery fee", e?.message || "Please check your connection and try again.");
+    } finally { setQuoting(false); }
   }
 
   return <KeyboardAvoidingView style={s.screen} behavior={Platform.OS==="ios"?"padding":undefined}>
@@ -75,7 +88,7 @@ export default function RestaurantRequestScreen({ route, navigation }: Props) {
         <Text style={s.disclaimer}>Preliminary estimate only. The backend must confirm the final fee before payment. The price of items the rider buys is not included.</Text>
       </View>
       {!!error&&<Text style={s.error}>{error}</Text>}
-      <Pressable onPress={continuePayment} disabled={!dropoff||!bike||!name.trim()||phone.replace(/\D/g,"").length<10||fee<=0} style={({pressed})=>[s.button,(!dropoff||!bike||!name.trim()||phone.replace(/\D/g,"").length<10||fee<=0)&&s.disabled,pressed&&{opacity:.8}]}><Text style={s.buttonText}>Continue to payment</Text><Text style={s.buttonText}>{fee?"₦"+fee.toLocaleString("en-NG"):""}</Text></Pressable>
+      <Pressable onPress={continuePayment} disabled={!dropoff||!bike||!name.trim()||phone.replace(/\D/g,"").length<10||fee<=0} style={({pressed})=>[s.button,(!dropoff||!bike||!name.trim()||phone.replace(/\D/g,"").length<10||fee<=0)&&s.disabled,pressed&&{opacity:.8}]}><Text style={s.buttonText}>{quoting?"Calculating final fee…":"Continue to payment"}</Text><Text style={s.buttonText}>{fee?"₦"+fee.toLocaleString("en-NG"):""}</Text></Pressable>
     </ScrollView>
   </KeyboardAvoidingView>;
 }
