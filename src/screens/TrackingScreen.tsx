@@ -1,12 +1,91 @@
-import React from "react";
-import { View, Text, StyleSheet } from "react-native";
+import React, { useCallback, useEffect, useState } from "react";
+import {
+  ActivityIndicator,
+  Linking,
+  Pressable,
+  View,
+  Text,
+  StyleSheet,
+} from "react-native";
 import { NativeStackScreenProps } from "@react-navigation/native-stack";
 import type { RootStackParamList } from "../types/navigation";
+import { api } from "../api/clients";
 
 type Props = NativeStackScreenProps<RootStackParamList, "Tracking">;
 
+type OrderDetails = {
+  _id?: string;
+  paymentStatus?: "pending" | "paid" | "failed";
+  orderStatus?: string;
+  assignedRiderPhone?: string;
+  shopSnapshot?: {
+    name?: string;
+    address?: string;
+  };
+  total?: number;
+};
+
+const STATUS_LABELS: Record<string, string> = {
+  pending: "Waiting for shop confirmation",
+  confirmed: "Order confirmed",
+  preparing: "Being prepared",
+  ready: "Ready for pickup",
+  out_for_delivery: "Out for delivery",
+  delivered: "Delivered",
+  cancelled: "Cancelled",
+};
+
 export default function TrackingScreen({ route }: Props) {
   const { orderId, shopId, paystackRef } = route.params || {};
+  const [order, setOrder] = useState<OrderDetails | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
+
+  const loadOrder = useCallback(async () => {
+    if (!orderId) {
+      setError("Order reference is missing.");
+      setLoading(false);
+      return;
+    }
+
+    try {
+      setError("");
+      const result = await api.get<OrderDetails>(
+        `/orders/${encodeURIComponent(orderId)}`
+      );
+      setOrder(result);
+    } catch (err) {
+      setError(
+        err instanceof Error ? err.message : "Unable to load order details."
+      );
+    } finally {
+      setLoading(false);
+    }
+  }, [orderId]);
+
+  useEffect(() => {
+    loadOrder();
+  }, [loadOrder]);
+
+  const riderPhone =
+    order?.paymentStatus === "paid"
+      ? String(order.assignedRiderPhone || "").trim()
+      : "";
+
+  const callRider = async () => {
+    if (!riderPhone) return;
+    const phoneUrl = `tel:${riderPhone}`;
+    try {
+      await Linking.openURL(phoneUrl);
+    } catch {
+      setError("Your device could not open the phone dialer.");
+    }
+  };
+
+  const status =
+    order?.orderStatus && STATUS_LABELS[order.orderStatus]
+      ? STATUS_LABELS[order.orderStatus]
+      : order?.orderStatus || "Status not available";
 
   return (
     <View style={styles.container}>
@@ -14,15 +93,32 @@ export default function TrackingScreen({ route }: Props) {
         <Text style={styles.icon}>📦</Text>
       </View>
 
-      <Text style={styles.title}>Order received</Text>
+      <Text style={styles.title}>Order tracking</Text>
       <Text style={styles.message}>
-        Your payment has been processed and your order has been received.
-        Delivery updates will appear here when the shop and rider provide them.
+        Your order details and assigned rider contact will appear here.
       </Text>
 
       <View style={styles.card}>
         <Text style={styles.label}>Current status</Text>
-        <Text style={styles.status}>Waiting for shop confirmation</Text>
+        {loading ? (
+          <ActivityIndicator color="#0f766e" style={styles.loader} />
+        ) : (
+          <Text style={styles.status}>{status}</Text>
+        )}
+
+        {!!order?.shopSnapshot?.name && (
+          <>
+            <Text style={styles.label}>Restaurant</Text>
+            <Text style={styles.value}>{order.shopSnapshot.name}</Text>
+          </>
+        )}
+
+        {!!order?.shopSnapshot?.address && (
+          <>
+            <Text style={styles.label}>Restaurant address</Text>
+            <Text style={styles.value}>{order.shopSnapshot.address}</Text>
+          </>
+        )}
 
         {!!orderId && (
           <>
@@ -31,9 +127,9 @@ export default function TrackingScreen({ route }: Props) {
           </>
         )}
 
-        {!!shopId && (
+        {!!shopId && !order?.shopSnapshot?.name && (
           <>
-            <Text style={styles.label}>Shop</Text>
+            <Text style={styles.label}>Shop reference</Text>
             <Text style={styles.value}>{shopId}</Text>
           </>
         )}
@@ -44,11 +140,71 @@ export default function TrackingScreen({ route }: Props) {
             <Text style={styles.value}>{paystackRef}</Text>
           </>
         )}
+
+        {order?.paymentStatus === "paid" && (
+          <>
+            <Text style={styles.label}>Assigned rider phone</Text>
+            {riderPhone ? (
+              <>
+                <Text style={styles.phone}>{riderPhone}</Text>
+                <Pressable
+                  accessibilityRole="button"
+                  accessibilityLabel="Call assigned rider"
+                  onPress={callRider}
+                  style={styles.callButton}
+                >
+                  <Text style={styles.callButtonText}>Call rider</Text>
+                </Pressable>
+              </>
+            ) : (
+              <Text style={styles.value}>
+                Rider contact has not been assigned yet.
+              </Text>
+            )}
+          </>
+        )}
+
+        {order?.paymentStatus && (
+          <>
+            <Text style={styles.label}>Payment</Text>
+            <Text style={styles.value}>
+              {order.paymentStatus === "paid"
+                ? "Paid"
+                : order.paymentStatus.charAt(0).toUpperCase() +
+                  order.paymentStatus.slice(1)}
+            </Text>
+          </>
+        )}
+
+        {!!order?.total && (
+          <>
+            <Text style={styles.label}>Order total</Text>
+            <Text style={styles.value}>
+              ₦{Number(order.total).toLocaleString("en-NG")}
+            </Text>
+          </>
+        )}
       </View>
 
+      {!!error && <Text style={styles.error}>{error}</Text>}
+
+      {!loading && (
+        <Pressable
+          accessibilityRole="button"
+          onPress={() => {
+            setLoading(true);
+            loadOrder();
+          }}
+          style={styles.refreshButton}
+        >
+          <Text style={styles.refreshText}>Refresh order details</Text>
+        </Pressable>
+      )}
+
       <Text style={styles.note}>
-        Live driver location is not available yet. This screen will not display
-        a simulated rider or estimated movement.
+        Rider location is not shown unless live tracking is supported by the
+        service. This screen displays only status information received from
+        the server.
       </Text>
     </View>
   );
@@ -110,6 +266,37 @@ const styles = StyleSheet.create({
     marginTop: 4,
     color: "#0f172a",
     fontSize: 14,
+  },
+  phone: {
+    marginTop: 5,
+    color: "#0f172a",
+    fontSize: 19,
+    fontWeight: "900",
+  },
+  loader: { marginTop: 12, alignSelf: "flex-start" },
+  callButton: {
+    marginTop: 12,
+    paddingVertical: 13,
+    borderRadius: 12,
+    backgroundColor: "#6d28d9",
+    alignItems: "center",
+  },
+  callButtonText: { color: "#fff", fontSize: 15, fontWeight: "800" },
+  refreshButton: {
+    marginTop: 14,
+    padding: 13,
+    borderRadius: 12,
+    borderWidth: 1,
+    borderColor: "#cbd5e1",
+    alignItems: "center",
+    backgroundColor: "#fff",
+  },
+  refreshText: { color: "#334155", fontWeight: "700" },
+  error: {
+    marginTop: 12,
+    color: "#b91c1c",
+    textAlign: "center",
+    fontSize: 13,
   },
   note: {
     marginTop: 18,
