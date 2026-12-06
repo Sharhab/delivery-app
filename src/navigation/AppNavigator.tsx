@@ -7,6 +7,7 @@ import type { RootStackParamList } from '../types/navigation';
 
 import HomeScreen from '../screens/HomeScreen';
 import ShopListScreen from '../screens/ShopListScreen';
+import RestaurantRequestScreen from '../screens/RestaurantRequestScreen';
 import MenuScreen from '../screens/MenuScreen';
 import CartScreen from '../screens/CartScreen';
 import CheckoutScreen from '../screens/CheckoutScreen';
@@ -32,7 +33,8 @@ export default function AppNavigator() {
         <NavigationContainer>
           <Stack.Navigator initialRouteName="Home">
             <Stack.Screen name="Home" component={HomeScreen} options={{ headerShown: false }} />
-            <Stack.Screen name="ShopList" component={ShopListScreen} options={{ title: 'Shops' }} />
+            <Stack.Screen name="ShopList" component={ShopListScreen} options={{ title: 'Restaurants' }} />
+            <Stack.Screen name="RestaurantRequest" component={RestaurantRequestScreen} options={{ title: 'Request from restaurant' }} />
             <Stack.Screen name="Menu" component={MenuScreen} options={{ title: 'Menu' }} />
             <Stack.Screen name="Cart" component={CartScreen} options={{ title: 'Cart' }} />
             <Stack.Screen name="Checkout" component={CheckoutScreen} options={{ title: 'Checkout' }} />
