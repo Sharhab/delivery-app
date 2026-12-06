@@ -2,6 +2,7 @@ import React, { useEffect, useMemo, useState } from 'react';
 import {
   View,
   Text,
+  Alert,
   FlatList,
   Pressable,
   StyleSheet,
@@ -25,6 +26,8 @@ type Shop = {
   logoUrl?: string;
   location?: {
     address?: string;
+    lat?: number;
+    lng?: number;
   };
 };
 
@@ -224,7 +227,23 @@ export default function ShopListScreen({ route, navigation }: Props) {
                 styles.cardShell,
                 pressed ? styles.cardPressed : null,
               ]}
-              onPress={() => navigation.navigate('RestaurantRequest', { shop: item })}
+              onPress={() => {
+                const lat = Number(item.location?.lat);
+                const lng = Number(item.location?.lng);
+                if (!Number.isFinite(lat) || !Number.isFinite(lng) || Math.abs(lat) > 90 || Math.abs(lng) > 180) {
+                  Alert.alert('Location unavailable', 'This shop has not configured a valid pickup GPS location yet. Please choose another shop.');
+                  return;
+                }
+                navigation.navigate('RestaurantRequest', {
+                  shop: {
+                    _id: item._id,
+                    name: item.name,
+                    description: item.description,
+                    categoryKey: item.categoryKey,
+                    location: { address: item.location?.address, lat, lng },
+                  },
+                });
+              }}
             >
               <LinearGradient
                 colors={['rgba(255,255,255,0.98)', 'rgba(248,250,252,0.94)']}
