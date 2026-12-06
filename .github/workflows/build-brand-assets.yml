@@ -1,0 +1,53 @@
+name: Build AW Delivery brand assets
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "assets/aw-delivery-logo.svg"
+      - ".github/workflows/build-brand-assets.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  render:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          ref: main
+      - name: Set up Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Render PNG assets from SVG
+        run: |
+          npm install --no-save sharp
+          node <<'NODE'
+          const sharp = require('sharp');
+          const fs = require('fs');
+          const svg = fs.readFileSync('assets/aw-delivery-logo.svg');
+          async function render(path) {
+            await sharp(svg, { density: 300 })
+              .resize(1024, 1024, { fit: 'contain', background: '#00120d' })
+              .png()
+              .toFile(path);
+          }
+          (async () => {
+            await render('assets/icon.png');
+            await render('assets/adaptive-icon.png');
+            await render('assets/splash-icon.png');
+          })().catch(error => { console.error(error); process.exit(1); });
+          NODE
+      - name: Commit generated app icons
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add assets/icon.png assets/adaptive-icon.png assets/splash-icon.png
+          if ! git diff --cached --quiet; then
+            git commit -m "Generate AW Delivery app icons from brand SVG"
+            git push
+          fi
