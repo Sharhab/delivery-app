@@ -87,6 +87,7 @@ export type RootStackParamList = {
 
   RiderTracking: {
     orderId: string;
+    trackingToken: string;
     pickup: LocationPoint;
     dropoff: LocationPoint;
     amount: number;
