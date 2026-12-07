@@ -397,9 +397,9 @@ export default function PaystackScreen({
         /*
          * Never fabricate a tracking/order ID.
          */
-        if (!orderId) {
+        if (!orderId || !order.trackingToken) {
           throw new Error(
-            "Payment succeeded, but the server did not return an order ID."
+            "Order was created but private tracking details were not returned."
           );
         }
 
@@ -407,6 +407,7 @@ export default function PaystackScreen({
           "RiderTracking",
           {
             orderId,
+            trackingToken: order.trackingToken,
             pickup: _rider.pickup,
             dropoff: _rider.dropoff,
             amount: safeAmount,
