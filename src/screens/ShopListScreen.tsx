@@ -22,6 +22,7 @@ type Shop = {
   categoryKey: string;
   name: string;
   description: string;
+  popularFoods?: string[];
   isOpen: boolean;
   logoUrl?: string;
   location?: {
@@ -310,7 +311,20 @@ export default function ShopListScreen({ route, navigation }: Props) {
                     </Text>
                   )}
 
-                  {!!item.popularFoods?.length && (\r\n                    <View style={styles.foodExamplesWrap}>\r\n                      <Text style={styles.foodExamplesTitle}>Popular food examples</Text>\r\n                      <View style={styles.foodExamplesList}>\r\n                        {item.popularFoods.slice(0, 20).map((food, foodIndex) => (\r\n                          <View key={`${item._id}-food-${foodIndex}`} style={styles.foodExampleChip}>\r\n                            <Text style={styles.foodExampleText}>{food}</Text>\r\n                          </View>\r\n                        ))}\r\n                      </View>\r\n                    </View>\r\n                  )}\r\n\r\n                  <View style={styles.metaRow}>
+                  {!!item.popularFoods?.length && (
+                    <View style={styles.foodExamplesWrap}>
+                      <Text style={styles.foodExamplesTitle}>Popular food examples</Text>
+                      <View style={styles.foodExamplesList}>
+                        {item.popularFoods.slice(0, 20).map((food, foodIndex) => (
+                          <View key={`${item._id}-food-${foodIndex}`} style={styles.foodExampleChip}>
+                            <Text style={styles.foodExampleText}>{food}</Text>
+                          </View>
+                        ))}
+                      </View>
+                    </View>
+                  )}
+
+                  <View style={styles.metaRow}>
                     {!!item.location?.address && (
                       <Text style={styles.address} numberOfLines={1}>
                         📍 {item.location.address}
@@ -479,7 +493,12 @@ const styles = StyleSheet.create({
   statusOpenText: { color: '#059669' },
   statusClosedText: { color: '#dc2626' },
   desc: { marginTop: 8, color: '#64748b', lineHeight: 20, fontSize: 13 },
-  foodExamplesWrap: { marginTop: 12, padding: 12, borderRadius: 16, backgroundColor: "#f1f5f9" },\r\n  foodExamplesTitle: { fontSize: 12, fontWeight: "900", color: "#334155", marginBottom: 8 },\r\n  foodExamplesList: { flexDirection: "row", flexWrap: "wrap", gap: 7 },\r\n  foodExampleChip: { paddingHorizontal: 10, paddingVertical: 6, borderRadius: 999, backgroundColor: "#fff", borderWidth: 1, borderColor: "#e2e8f0" },\r\n  foodExampleText: { fontSize: 12, fontWeight: "700", color: "#0f172a" },\r\n  metaRow: { marginTop: 10, gap: 6 },
+  foodExamplesWrap: { marginTop: 12, padding: 12, borderRadius: 16, backgroundColor: "#f1f5f9" },
+  foodExamplesTitle: { fontSize: 12, fontWeight: "900", color: "#334155", marginBottom: 8 },
+  foodExamplesList: { flexDirection: "row", flexWrap: "wrap", gap: 7 },
+  foodExampleChip: { paddingHorizontal: 10, paddingVertical: 6, borderRadius: 999, backgroundColor: "#fff", borderWidth: 1, borderColor: "#e2e8f0" },
+  foodExampleText: { fontSize: 12, fontWeight: "700", color: "#0f172a" },
+  metaRow: { marginTop: 10, gap: 6 },
   address: { color: '#475569', fontSize: 12 },
   shopCategory: {
     fontSize: 12,
