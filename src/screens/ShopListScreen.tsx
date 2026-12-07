@@ -213,7 +213,7 @@ export default function ShopListScreen({ route, navigation }: Props) {
             >
               <Text style={styles.infoTitle}>Choose a shop</Text>
               <Text style={styles.infoText}>
-                Choose a restaurant, enter what you want the rider to buy, and set your delivery location.
+                Select the restaurant you want to buy from, then request a rider directly. Tell the rider what to purchase and where to deliver it.
               </Text>
             </LinearGradient>
           </View>
@@ -329,9 +329,11 @@ export default function ShopListScreen({ route, navigation }: Props) {
 
                     <Pressable
                       accessibilityRole="button"
-                      accessibilityLabel={`Request a rider from ${item.name}`}
+                      accessibilityLabel={item.isOpen ? `Request a rider from ${item.name}` : `${item.name} is closed`}
+                      disabled={!item.isOpen}
                       style={({ pressed }) => [
-                        styles.viewMenuBtn,
+                        styles.requestRiderBtn,
+                        !item.isOpen ? styles.requestButtonDisabled : null,
                         pressed ? styles.requestButtonPressed : null,
                       ]}
                       onPress={() => {
@@ -352,7 +354,7 @@ export default function ShopListScreen({ route, navigation }: Props) {
                         });
                       }}
                     >
-                      <Text style={styles.viewMenuText}>Request Rider</Text>
+                      <Text style={styles.requestRiderText}>{item.isOpen ? "Request Rider" : "Closed"}</Text>
                     </Pressable>
                   </View>
                 </View>
