@@ -17,6 +17,7 @@ type OrderDetails = {
   _id?: string;
   paymentStatus?: "pending" | "paid" | "failed";
   orderStatus?: string;
+  assignedRiderName?: string;
   assignedRiderPhone?: string;
   shopSnapshot?: {
     name?: string;
@@ -150,6 +151,7 @@ export default function TrackingScreen({ route }: Props) {
             <Text style={styles.label}>Assigned rider phone</Text>
             {riderPhone ? (
               <>
+                {!!order?.assignedRiderName && <Text style={styles.value}>{order.assignedRiderName}</Text>}
                 <Text style={styles.phone}>{riderPhone}</Text>
                 <Pressable
                   accessibilityRole="button"
