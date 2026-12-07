@@ -28,6 +28,7 @@ export default function RestaurantRequestScreen({ route, navigation }: Props) {
   const [instructions,setInstructions] = useState("");
   const [error,setError] = useState("");
   const [quoting,setQuoting] = useState(false);
+  const [confirmedQuote,setConfirmedQuote] = useState<{ quoteToken: string; distanceKm: number; deliveryFee: number } | null>(null);
 
   useEffect(() => {
     let active=true;
@@ -43,13 +44,18 @@ export default function RestaurantRequestScreen({ route, navigation }: Props) {
   const pickup: LocationPoint = { latitude:Number(shop.location.lat), longitude:Number(shop.location.lng), address:shop.location.address||shop.name };
   const bike=bikes.find(b=>b._id===bikeId);
   const distance=useMemo(()=>dropoff?km(pickup,dropoff):0,[dropoff,shop.location.lat,shop.location.lng]);
-  const fee=bike&&distance>0?Math.max(Number(bike.baseFare||0),Math.round(Number(bike.baseFare||0)+distance*Number(bike.pricePerKm||0))):0;
+  const estimatedFee=bike&&distance>0?Math.max(Number(bike.baseFare||0),Math.round(Number(bike.baseFare||0)+distance*Number(bike.pricePerKm||0))):0;
+  const fee=confirmedQuote?.deliveryFee ?? estimatedFee;
 
   async function continuePayment(){
     if(!Number.isFinite(pickup.latitude)||!Number.isFinite(pickup.longitude)){Alert.alert("Restaurant GPS missing","This restaurant has not saved valid pickup coordinates.");return;}
     if(!dropoff||!isKadunaAddress(dropoff.address)){Alert.alert("Delivery location required",serviceAreaMessage());return;}
     if(name.trim().length<2||phone.replace(/\D/g,"").length<10){Alert.alert("Customer details required","Enter your full name and valid phone number.");return;}
     if(!bike||fee<=0){Alert.alert("Delivery unavailable","Choose an available delivery option.");return;}
+    if (confirmedQuote) {
+      navigation.navigate("Paystack",{amount:confirmedQuote.deliveryFee,email:email.trim()||"customer@email.com",shopId:shop._id,address:dropoff.address,note:instructions.trim(),_restaurant:{shopId:shop._id,customerName:name.trim(),customerPhone:phone.trim(),pickup,dropoff,bikeId:bike._id,distanceKm:confirmedQuote.distanceKm,quoteToken:confirmedQuote.quoteToken}});
+      return;
+    }
     try {
       setQuoting(true);
       const quote = await api.post<{ quoteToken: string; distanceKm: number; deliveryFee: number }>("/orders/restaurant-quote", {
@@ -59,7 +65,7 @@ export default function RestaurantRequestScreen({ route, navigation }: Props) {
         dropoff: { latitude: dropoff.latitude, longitude: dropoff.longitude, address: dropoff.address },
       });
       if (!quote?.quoteToken || !Number.isFinite(Number(quote.deliveryFee)) || Number(quote.deliveryFee) <= 0) throw new Error("The server did not return a valid delivery quote.");
-      navigation.navigate("Paystack",{amount:Number(quote.deliveryFee),email:email.trim()||"customer@email.com",shopId:shop._id,address:dropoff.address,note:instructions.trim(),_restaurant:{shopId:shop._id,customerName:name.trim(),customerPhone:phone.trim(),pickup,dropoff,bikeId:bike._id,distanceKm:Number(quote.distanceKm),quoteToken:quote.quoteToken}});
+      setConfirmedQuote({ quoteToken: quote.quoteToken, distanceKm: Number(quote.distanceKm), deliveryFee: Number(quote.deliveryFee) });
     } catch (e: any) {
       Alert.alert("Unable to calculate delivery fee", e?.message || "Please check your connection and try again.");
     } finally { setQuoting(false); }
@@ -77,18 +83,18 @@ export default function RestaurantRequestScreen({ route, navigation }: Props) {
       <Text style={s.label}>Full name</Text><TextInput style={s.input} value={name} onChangeText={setName} placeholder="Enter your full name"/>
       <Text style={s.label}>Phone number</Text><TextInput style={s.input} value={phone} onChangeText={setPhone} keyboardType="phone-pad" placeholder="08012345678"/>
       <Text style={s.label}>Email for payment receipt</Text><TextInput style={s.input} value={email} onChangeText={setEmail} keyboardType="email-address" autoCapitalize="none"/>
-      <LocationSearchInput label="Delivery location" icon="🏁" placeholder="Search delivery address in Kaduna" value={address} onChangeAddress={v=>{setAddress(v);setDropoff(null);}} onSelectLocation={(p,a)=>{setDropoff({...p,address:a});setAddress(a);setError("");}} onServiceAreaFail={()=>setError(serviceAreaMessage())}/>
+      <LocationSearchInput label="Delivery location" icon="🏁" placeholder="Search delivery address in Kaduna" value={address} onChangeAddress={v=>{setAddress(v);setDropoff(null);setConfirmedQuote(null);}} onSelectLocation={(p,a)=>{setDropoff({...p,address:a});setAddress(a);setError("");setConfirmedQuote(null);}} onServiceAreaFail={()=>setError(serviceAreaMessage())}/>
       <Text style={s.label}>What should the rider buy?</Text>
       <TextInput style={[s.input,s.multiline]} value={instructions} onChangeText={setInstructions} multiline textAlignVertical="top" placeholder="Describe items, quantities, preferred brand or other instructions"/>
       <Text style={s.section}>Delivery option</Text>
       {loading?<ActivityIndicator style={{margin:20}}/>:bikes.length===0?<Text style={s.error}>No active delivery option available.</Text>:bikes.map(b=><Pressable key={b._id} onPress={()=>setBikeId(b._id)} style={[s.bike,bikeId===b._id&&s.selected]}><View style={{flex:1}}><Text style={s.bikeName}>{b.name}</Text><Text style={s.muted}>{b.description||"Delivery rider"}</Text><Text style={s.muted}>Base ₦{Number(b.baseFare).toLocaleString("en-NG")} · ₦{Number(b.pricePerKm).toLocaleString("en-NG")}/km</Text></View><Text style={s.radio}>{bikeId===b._id?"●":"○"}</Text></Pressable>)}
       <View style={s.summary}>
-        <View style={s.row}><Text style={s.muted}>Distance</Text><Text style={s.strong}>{distance?distance.toFixed(1)+" km (estimate)":"Choose address"}</Text></View>
-        <View style={s.row}><Text style={s.muted}>Estimated delivery fee</Text><Text style={s.fee}>{fee?"₦"+fee.toLocaleString("en-NG"):"—"}</Text></View>
-        <Text style={s.disclaimer}>Preliminary estimate only. The backend must confirm the final fee before payment. The price of items the rider buys is not included.</Text>
+        <View style={s.row}><Text style={s.muted}>{confirmedQuote ? "Confirmed distance" : "Estimated distance"}</Text><Text style={s.strong}>{confirmedQuote ? confirmedQuote.distanceKm.toFixed(2)+" km" : distance?distance.toFixed(1)+" km (estimate)":"Choose address"}</Text></View>
+        <View style={s.row}><Text style={s.muted}>{confirmedQuote ? "Confirmed delivery fee" : "Estimated delivery fee"}</Text><Text style={s.fee}>{fee?"₦"+fee.toLocaleString("en-NG"):"—"}</Text></View>
+        <Text style={s.disclaimer}>{confirmedQuote ? "This delivery quote is confirmed by AW Delivery and expires in 10 minutes. Item purchase cost is not included." : "Estimate only. Tap Calculate Delivery Cost to get the server-confirmed fee before payment. Item purchase cost is not included."}</Text>
       </View>
       {!!error&&<Text style={s.error}>{error}</Text>}
-      <Pressable onPress={continuePayment} disabled={!dropoff||!bike||!name.trim()||phone.replace(/\D/g,"").length<10||fee<=0} style={({pressed})=>[s.button,(!dropoff||!bike||!name.trim()||phone.replace(/\D/g,"").length<10||fee<=0)&&s.disabled,pressed&&{opacity:.8}]}><Text style={s.buttonText}>{quoting?"Calculating final fee…":"Continue to payment"}</Text><Text style={s.buttonText}>{fee?"₦"+fee.toLocaleString("en-NG"):""}</Text></Pressable>
+      <Pressable onPress={continuePayment} disabled={quoting||!dropoff||!bike||!name.trim()||phone.replace(/\D/g,"").length<10||(confirmedQuote?confirmedQuote.deliveryFee:estimatedFee)<=0} style={({pressed})=>[s.button,(quoting||!dropoff||!bike||!name.trim()||phone.replace(/\D/g,"").length<10||(confirmedQuote?confirmedQuote.deliveryFee:estimatedFee)<=0)&&s.disabled,pressed&&{opacity:.8}]}><Text style={s.buttonText}>{quoting?"Calculating final fee…":confirmedQuote?"Pay confirmed delivery fee":"Calculate delivery cost"}</Text><Text style={s.buttonText}>{fee?"₦"+fee.toLocaleString("en-NG"):""}</Text></Pressable>
     </ScrollView>
   </KeyboardAvoidingView>;
 }
