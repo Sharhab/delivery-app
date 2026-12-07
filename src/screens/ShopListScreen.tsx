@@ -223,29 +223,7 @@ export default function ShopListScreen({ route, navigation }: Props) {
           const featured = index < 2;
 
           return (
-            <Pressable
-              style={({ pressed }) => [
-                styles.cardShell,
-                pressed ? styles.cardPressed : null,
-              ]}
-              onPress={() => {
-                const lat = Number(item.location?.lat);
-                const lng = Number(item.location?.lng);
-                if (!Number.isFinite(lat) || !Number.isFinite(lng) || Math.abs(lat) > 90 || Math.abs(lng) > 180) {
-                  Alert.alert('Location unavailable', 'This shop has not configured a valid pickup GPS location yet. Please choose another shop.');
-                  return;
-                }
-                navigation.navigate('RestaurantRequest', {
-                  shop: {
-                    _id: item._id,
-                    name: item.name,
-                    description: item.description,
-                    categoryKey: item.categoryKey,
-                    location: { address: item.location?.address, lat, lng },
-                  },
-                });
-              }}
-            >
+            <View style={styles.cardShell}>
               <LinearGradient
                 colors={['rgba(255,255,255,0.98)', 'rgba(248,250,252,0.94)']}
                 style={styles.card}
@@ -360,7 +338,7 @@ export default function ShopListScreen({ route, navigation }: Props) {
                   </View>
                 </View>
               </LinearGradient>
-            </Pressable>
+            </View>
           );
         }}
       />
