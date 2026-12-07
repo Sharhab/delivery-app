@@ -327,14 +327,33 @@ export default function ShopListScreen({ route, navigation }: Props) {
                       </Text>
                     </View>
 
-                    <LinearGradient
-                      colors={['#111827', '#0f172a', '#000000']}
-                      start={{ x: 0, y: 0 }}
-                      end={{ x: 1, y: 1 }}
-                      style={styles.viewMenuBtn}
+                    <Pressable
+                      accessibilityRole="button"
+                      accessibilityLabel={`Request a rider from ${item.name}`}
+                      style={({ pressed }) => [
+                        styles.viewMenuBtn,
+                        pressed ? styles.requestButtonPressed : null,
+                      ]}
+                      onPress={() => {
+                        const lat = Number(item.location?.lat);
+                        const lng = Number(item.location?.lng);
+                        if (!Number.isFinite(lat) || !Number.isFinite(lng) || Math.abs(lat) > 90 || Math.abs(lng) > 180) {
+                          Alert.alert('Location unavailable', 'This shop has not configured a valid pickup GPS location yet. Please choose another shop.');
+                          return;
+                        }
+                        navigation.navigate('RestaurantRequest', {
+                          shop: {
+                            _id: item._id,
+                            name: item.name,
+                            description: item.description,
+                            categoryKey: item.categoryKey,
+                            location: { address: item.location?.address, lat, lng },
+                          },
+                        });
+                      }}
                     >
                       <Text style={styles.viewMenuText}>Request Rider</Text>
-                    </LinearGradient>
+                    </Pressable>
                   </View>
                 </View>
               </LinearGradient>
