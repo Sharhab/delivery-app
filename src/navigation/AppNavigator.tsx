@@ -28,7 +28,8 @@ export default function AppNavigator() {
   }, []);
 
   return (
-    <CartProvider>
+    <SafeAreaProvider>
+      <CartProvider>
       <OrdersProvider>
         <NavigationContainer>
           <Stack.Navigator initialRouteName="Home">
@@ -45,6 +46,7 @@ export default function AppNavigator() {
           </Stack.Navigator>
         </NavigationContainer>
       </OrdersProvider>
-    </CartProvider>
+      </CartProvider>
+    </SafeAreaProvider>
   );
 }
