@@ -64,6 +64,9 @@ export default function RiderTrackingScreen({ route }: any) {
   const [assignedRiderName, setAssignedRiderName] = useState("");
   const [assignedRiderPhone, setAssignedRiderPhone] = useState("");
   const [orderStatus, setOrderStatus] = useState(status || "pending");
+  const [assignedBikeName, setAssignedBikeName] = useState(bike?.name || "");
+  const [assignedDistanceKm, setAssignedDistanceKm] = useState<number | undefined>(distanceKm);
+  const [orderPaymentStatus, setOrderPaymentStatus] = useState("paid");
   const [loadingAssignment, setLoadingAssignment] = useState(true);
 
   const loadAssignment = useCallback(async () => {
@@ -73,12 +76,20 @@ export default function RiderTrackingScreen({ route }: any) {
       setAssignedRiderName(String(result?.assignedRiderName || ""));
       setAssignedRiderPhone(String(result?.assignedRiderPhone || ""));
       setOrderStatus(String(result?.orderStatus || status || "pending"));
+      setAssignedBikeName(String(result?.rider?.bike?.name || bike?.name || ""));
+      const savedDistance = Number(result?.rider?.distanceKm);
+      if (Number.isFinite(savedDistance) && savedDistance > 0) setAssignedDistanceKm(savedDistance);
+      setOrderPaymentStatus(String(result?.paymentStatus || "pending"));
     } catch (error: any) {
       Alert.alert("Tracking update", error?.message || "Unable to refresh rider assignment.");
     } finally { setLoadingAssignment(false); }
   }, [orderId, trackingToken, status]);
 
-  useEffect(() => { loadAssignment(); }, [loadAssignment]);
+  useEffect(() => {
+    loadAssignment();
+    const interval = setInterval(() => loadAssignment(), 20000);
+    return () => clearInterval(interval);
+  }, [loadAssignment]);
 
   const callAssignedRider = async () => {
     if (!assignedRiderPhone) return;
@@ -170,12 +181,13 @@ export default function RiderTrackingScreen({ route }: any) {
         {!!paystackRef && (
           <Text style={styles.sub}>Payment reference: {paystackRef}</Text>
         )}
-        {!!bike?.name && <Text style={styles.sub}>Bike: {bike.name}</Text>}
-        {typeof distanceKm === "number" && distanceKm > 0 && (
+        {!!(assignedBikeName || bike?.name) && <Text style={styles.sub}>Selected bike: {assignedBikeName || bike?.name}</Text>}
+        {typeof (assignedDistanceKm ?? distanceKm) === "number" && (assignedDistanceKm ?? distanceKm)! > 0 && (
           <Text style={styles.sub}>
-            Distance: {distanceKm.toFixed(1)} km
+            Distance: {(assignedDistanceKm ?? distanceKm)!.toFixed(1)} km
           </Text>
         )}
+        <Text style={styles.sub}>Payment: {orderPaymentStatus}</Text>
         {typeof amount === "number" && amount > 0 && (
           <Text style={styles.sub}>Amount: ₦{amount.toLocaleString()}</Text>
         )}
