@@ -1,6 +1,7 @@
-import React, { useEffect, useMemo, useRef } from "react";
-import { View, Text, StyleSheet } from "react-native";
+import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { View, Text, StyleSheet, Pressable, Linking, ActivityIndicator, Alert } from "react-native";
 import MapView, { Marker, Polyline, Region } from "react-native-maps";
+import { api } from "../api/clients";
 
 type LatLng = {
   latitude: number;
@@ -9,6 +10,7 @@ type LatLng = {
 
 type RiderTrackingParams = {
   orderId?: string;
+  trackingToken?: string;
   pickup?: LatLng & { address?: string };
   dropoff?: LatLng & { address?: string };
   driverLocation?: LatLng | null;
@@ -17,6 +19,8 @@ type RiderTrackingParams = {
   paystackRef?: string;
   bike?: { name?: string };
   distanceKm?: number;
+  assignedRiderName?: string;
+  assignedRiderPhone?: string;
 };
 
 function getStatusLabel(status?: string) {
@@ -45,6 +49,7 @@ export default function RiderTrackingScreen({ route }: any) {
   const params = (route.params || {}) as RiderTrackingParams;
   const {
     orderId,
+    trackingToken,
     pickup,
     dropoff,
     driverLocation,
@@ -56,6 +61,30 @@ export default function RiderTrackingScreen({ route }: any) {
   } = params;
 
   const mapRef = useRef<MapView | null>(null);
+  const [assignedRiderName, setAssignedRiderName] = useState("");
+  const [assignedRiderPhone, setAssignedRiderPhone] = useState("");
+  const [orderStatus, setOrderStatus] = useState(status || "pending");
+  const [loadingAssignment, setLoadingAssignment] = useState(true);
+
+  const loadAssignment = useCallback(async () => {
+    if (!orderId || !trackingToken) { setLoadingAssignment(false); return; }
+    try {
+      const result = await api.get<any>(`/orders/${encodeURIComponent(orderId)}`, { "x-order-tracking-token": trackingToken });
+      setAssignedRiderName(String(result?.assignedRiderName || ""));
+      setAssignedRiderPhone(String(result?.assignedRiderPhone || ""));
+      setOrderStatus(String(result?.orderStatus || status || "pending"));
+    } catch (error: any) {
+      Alert.alert("Tracking update", error?.message || "Unable to refresh rider assignment.");
+    } finally { setLoadingAssignment(false); }
+  }, [orderId, trackingToken, status]);
+
+  useEffect(() => { loadAssignment(); }, [loadAssignment]);
+
+  const callAssignedRider = async () => {
+    if (!assignedRiderPhone) return;
+    try { await Linking.openURL(`tel:${assignedRiderPhone}`); }
+    catch { Alert.alert("Unable to call", "Your device could not open the phone dialer."); }
+  };
 
   const pickupLoc: LatLng | null =
     pickup &&
@@ -151,7 +180,19 @@ export default function RiderTrackingScreen({ route }: any) {
           <Text style={styles.sub}>Amount: ₦{amount.toLocaleString()}</Text>
         )}
 
-        <Text style={styles.badge}>{getStatusLabel(status)}</Text>
+        <Text style={styles.badge}>{getStatusLabel(orderStatus)}</Text>
+
+        <View style={styles.riderContactCard}>
+          <Text style={styles.riderContactTitle}>Assigned delivery rider</Text>
+          {loadingAssignment ? <ActivityIndicator /> : assignedRiderPhone ? (
+            <>
+              {!!assignedRiderName && <Text style={styles.riderContactName}>{assignedRiderName}</Text>}
+              <Text style={styles.riderContactPhone}>{assignedRiderPhone}</Text>
+              <Pressable onPress={callAssignedRider} style={styles.callButton}><Text style={styles.callButtonText}>Call rider</Text></Pressable>
+            </>
+          ) : <Text style={styles.helper}>Rider details will appear here once the admin assigns a rider.</Text>}
+          <Pressable onPress={loadAssignment} style={styles.refreshButton}><Text style={styles.refreshText}>Refresh rider details</Text></Pressable>
+        </View>
 
         <View style={styles.addrWrap}>
           <Text style={styles.addrLabel}>Pickup</Text>
@@ -223,6 +264,14 @@ const styles = StyleSheet.create({
     fontWeight: "900",
     color: "#087A55",
   },
+  riderContactCard: { marginTop: 12, padding: 12, borderRadius: 14, backgroundColor: "#e8f7ef" },
+  riderContactTitle: { fontWeight: "900", color: "#075e40" },
+  riderContactName: { marginTop: 7, fontWeight: "800", color: "#111827" },
+  riderContactPhone: { marginTop: 4, fontSize: 18, fontWeight: "900", color: "#064e3b" },
+  callButton: { marginTop: 9, alignSelf: "flex-start", backgroundColor: "#087b50", paddingHorizontal: 16, paddingVertical: 10, borderRadius: 12 },
+  callButtonText: { color: "#fff", fontWeight: "900" },
+  refreshButton: { marginTop: 8, alignSelf: "flex-start", paddingVertical: 6 },
+  refreshText: { color: "#087b50", fontWeight: "800" },
   addrWrap: {
     marginTop: 12,
     padding: 12,
