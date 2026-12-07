@@ -290,7 +290,7 @@ export default function HomeScreen({ navigation }: Props) {
     <View style={styles.screen}>
       <StatusBar style="dark" />
 
-      <View style={styles.stickyHero}>
+      <View style={[styles.stickyHero, { paddingTop: insets.top + 12 }]}>
         <HeroSticky />
       </View>
 
