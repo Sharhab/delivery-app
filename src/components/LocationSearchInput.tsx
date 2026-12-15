@@ -146,17 +146,7 @@ const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
     });
     return;
 
-    if (false) {
-      onServiceAreaFail?.();
-      setResults([]);
-      return;
-    }
 
-    onChangeAddress(address);
-
-    onSelectLocation(point, address);
-
-    setResults([]);
   }
 
   return (
