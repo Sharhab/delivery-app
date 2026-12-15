@@ -14,6 +14,7 @@ import { NativeStackScreenProps } from '@react-navigation/native-stack';
 
 import type { RootStackParamList } from '../types/navigation';
 import { api, toPublicImageUrl } from '../api/clients';
+import { getServiceLocation } from '../store/serviceLocation';
 
 type Props = NativeStackScreenProps<RootStackParamList, 'ShopList'>;
 
@@ -101,7 +102,7 @@ export default function ShopListScreen({ route, navigation }: Props) {
         if (list.length === 0 && normalizedCategory === 'ice_cream') {
           console.log('ICE CREAM PRIMARY EMPTY, TRYING ALL SHOPS FALLBACK');
 
-          const allData = await api.get<Shop[]>('/catalog/shops');
+          const allData = await api.get<Shop[]>(`/catalog/shops?tenantId=${encodeURIComponent((await getServiceLocation())?.tenantId || '')}`);
           const allShops = Array.isArray(allData) ? allData : [];
 
           list = allShops.filter((shop) => {
