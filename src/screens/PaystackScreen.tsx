@@ -16,6 +16,7 @@ import { WebView } from "react-native-webview";
 import type { RootStackParamList } from "../types/navigation";
 import { useCart } from "../store/cart";
 import { api } from "../api/clients";
+import { getServiceLocation } from "../store/serviceLocation";
 
 type Props = NativeStackScreenProps<
   RootStackParamList,
@@ -292,7 +293,10 @@ export default function PaystackScreen({
 
   async function createRestaurantOrder(paystackRef: string) {
     if (!_restaurant) throw new Error("Restaurant delivery details are missing");
+    const serviceLocation = await getServiceLocation();
+    if (!serviceLocation?.tenantId) throw new Error("Please select a service location before paying.");
     return api.post<CreatedOrder>("/orders", {
+      tenantId: serviceLocation.tenantId,
       type: "restaurant_delivery",
       shopId: _restaurant.shopId,
       customerName: _restaurant.customerName,
