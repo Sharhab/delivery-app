@@ -23,6 +23,8 @@ import type { RootStackParamList } from '../types/navigation';
 import { categories as categoriesLocal } from '../data/categories';
 import { api } from '../api/clients';
 import { getServiceLocation, setServiceLocation, type ServiceLocation } from '../store/serviceLocation';
+import { api } from '../api/clients';
+import { getServiceLocation, setServiceLocation, type ServiceLocation } from '../store/serviceLocation';
 
 type Props = NativeStackScreenProps<RootStackParamList, 'Home'>;
 
@@ -255,6 +257,30 @@ export default function HomeScreen({ navigation }: Props) {
   const insets = useSafeAreaInsets();
   const [query, setQuery] = useState('');
   const [liveCategories] = useState<any[] | null>(null);
+  const [serviceLocations, setServiceLocations] = useState<ServiceLocation[]>([]);
+  const [selectedLocation, setSelectedLocation] = useState<ServiceLocation | null>(null);
+  const [locationLoading, setLocationLoading] = useState(true);
+
+  useEffect(() => {
+    let active = true;
+    (async () => {
+      try {
+        const [locations, saved] = await Promise.all([api.get<ServiceLocation[]>('/catalog/service-locations'), getServiceLocation()]);
+        if (!active) return;
+        const available = Array.isArray(locations) ? locations : [];
+        setServiceLocations(available);
+        const selected = available.find(x => x.tenantId === saved?.tenantId) || available.find(x => x.state.toLowerCase() === 'kaduna') || available[0] || null;
+        if (selected) { setSelectedLocation(selected); await setServiceLocation(selected); }
+      } catch (error) { console.log('SERVICE LOCATIONS LOAD FAILED', error); }
+      finally { if (active) setLocationLoading(false); }
+    })();
+    return () => { active = false; };
+  }, []);
+
+  const chooseServiceLocation = async (location: ServiceLocation) => {
+    setSelectedLocation(location);
+    await setServiceLocation(location);
+  };
 
   const handleCategoryPress = (item: any) => {
     const key = normalizeCategoryKey(item.id || item.key || item.title);
@@ -301,6 +327,18 @@ export default function HomeScreen({ navigation }: Props) {
         contentContainerStyle={[styles.page, { paddingTop: HERO_HEIGHT + insets.top + 14 }]}
       >
         <WelcomeBlock query={query} setQuery={setQuery} />
+
+        <View style={styles.locationSelector}>
+          <Text style={styles.locationEyebrow}>YOUR DELIVERY LOCATION</Text>
+          <Text style={styles.locationTitle}>{locationLoading ? 'Loading service areas…' : selectedLocation ? selectedLocation.state + ' State' : 'Choose a service area'}</Text>
+          <View style={styles.locationChoices}>
+            {serviceLocations.map(location => (
+              <Pressable key={location.tenantId} onPress={() => chooseServiceLocation(location)} style={[styles.locationChoice, selectedLocation?.tenantId === location.tenantId && styles.locationChoiceSelected]}>
+                <Text style={[styles.locationChoiceText, selectedLocation?.tenantId === location.tenantId && styles.locationChoiceTextSelected]}>{location.state}</Text>
+              </Pressable>
+            ))}
+          </View>
+        </View>
 
         <View style={styles.sectionHeaderRow}>
           <Text style={styles.sectionTitle}>Categories</Text>
