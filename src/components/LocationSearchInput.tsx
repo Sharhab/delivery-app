@@ -8,7 +8,8 @@ import {
   TouchableOpacity,
 } from "react-native";
 import axios from "axios";
-import { isKadunaAddress } from "../utils/serviceArea";
+import { isAddressInState } from "../utils/serviceArea";
+import { getServiceLocation } from "../store/serviceLocation";
 
 type LatLng = {
   latitude: number;
@@ -50,13 +51,12 @@ export default function LocationSearchInput({
   const [results, setResults] = useState<Suggestion[]>([]);
 
 const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
-  function isInsideKaduna(point: LatLng) {
-    return (
-      point.latitude >= 10.25 &&
-      point.latitude <= 10.80 &&
-      point.longitude >= 7.10 &&
-      point.longitude <= 7.80
-    );
+  function isInsideState(point: LatLng, state: string) {
+    // Broad state-level guardrails; address/state is also checked against Mapbox results.
+    const key = state.trim().toLowerCase();
+    if (key === "kano") return point.latitude >= 11.0 && point.latitude <= 13.2 && point.longitude >= 7.5 && point.longitude <= 9.5;
+    if (key === "kaduna") return point.latitude >= 9.2 && point.latitude <= 11.8 && point.longitude >= 6.0 && point.longitude <= 8.8;
+    return false;
   }
 
   async function searchLocation(text: string) {
@@ -75,8 +75,10 @@ const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
       try {
         setLoading(true);
 
-        const token =
-          process.env.EXPO_PUBLIC_MAPBOX_TOKEN;
+        const token = process.env.EXPO_PUBLIC_MAPBOX_TOKEN;
+        const serviceLocation = await getServiceLocation();
+        if (!serviceLocation) { setResults([]); return; }
+        const state = serviceLocation.state;
 
         const response = await axios.get(
           `https://api.mapbox.com/geocoding/v5/mapbox.places/${encodeURIComponent(
@@ -94,11 +96,8 @@ const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
               limit: 8,
 
-              // Kaduna city bias
-              proximity: "7.4381,10.5222",
-
-              // Kaduna State search box
-              bbox: "7.10,10.25,7.80,10.80",
+              proximity: state.toLowerCase() === "kano" ? "8.5167,12.0000" : "7.4381,10.5222",
+              bbox: state.toLowerCase() === "kano" ? "7.5,11.0,9.5,13.2" : "6.0,9.2,8.8,11.8",
 
               // Better search types
               types:
@@ -107,26 +106,10 @@ const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
           }
         );
 
-        const features =
-          (response.data.features || []).filter(
-            (item: Suggestion) => {
-              const name =
-                item.place_name.toLowerCase();
-
-              return (
-                name.includes("kaduna") ||
-                name.includes("barnawa") ||
-                name.includes("kawo") ||
-                name.includes("malali") ||
-                name.includes("ungwan") ||
-                name.includes("tudun") ||
-                name.includes("sabon") ||
-                name.includes("narayi") ||
-                name.includes("gonin") ||
-                name.includes("kabala")
-              );
-            }
-          );
+        const features = (response.data.features || []).filter((item: Suggestion) => {
+          const point = { latitude: item.center[1], longitude: item.center[0] };
+          return isAddressInState(item.place_name, state) && isInsideState(point, state);
+        });
 
         setResults(features);
       } catch (error) {
@@ -150,10 +133,20 @@ const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
       longitude: item.center[0],
     };
 
-    if (
-      !isKadunaAddress(address) ||
-      !isInsideKaduna(point)
-    ) {
+    const serviceLocationPromise = getServiceLocation();
+    serviceLocationPromise.then(serviceLocation => {
+      if (!serviceLocation || !isAddressInState(address, serviceLocation.state) || !isInsideState(point, serviceLocation.state)) {
+        onServiceAreaFail?.();
+        setResults([]);
+        return;
+      }
+      onChangeAddress(address);
+      onSelectLocation(point, address);
+      setResults([]);
+    });
+    return;
+
+    if (false) {
       onServiceAreaFail?.();
       setResults([]);
       return;
@@ -245,7 +238,7 @@ const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
           <Text style={styles.emptyText}>
             Try another street, landmark, market,
-            hospital or school in Kaduna.
+            hospital or school in your selected state.
           </Text>
         </View>
       )}
