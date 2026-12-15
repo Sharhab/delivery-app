@@ -88,9 +88,9 @@ export default function ShopListScreen({ route, navigation }: Props) {
         setLoading(true);
         setErrorMsg('');
 
-        const primaryPath = `/catalog/shops?category=${encodeURIComponent(
-          normalizedCategory
-        )}`;
+        const location = await getServiceLocation();
+        if (!location?.tenantId) throw new Error('Please select Kaduna or Kano on the home screen first.');
+        const primaryPath = `/catalog/shops?tenantId=${encodeURIComponent(location.tenantId)}&category=${encodeURIComponent(normalizedCategory)}`;
 
         console.log('SHOP CATEGORY RAW =>', category);
         console.log('SHOP CATEGORY NORMALIZED =>', normalizedCategory);
