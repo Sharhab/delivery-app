@@ -520,7 +520,7 @@ export default function RiderRequestScreen({
 
         Alert.alert(
           "Outside Service Area",
-          serviceAreaMessage()
+          serviceAreaMessage(serviceLocation?.state || "Kaduna")
         );
 
         return;
