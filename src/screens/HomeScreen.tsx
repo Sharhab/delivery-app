@@ -21,6 +21,8 @@ import MaskedView from '@react-native-masked-view/masked-view';
 
 import type { RootStackParamList } from '../types/navigation';
 import { categories as categoriesLocal } from '../data/categories';
+import { api } from '../api/clients';
+import { getServiceLocation, setServiceLocation, type ServiceLocation } from '../store/serviceLocation';
 
 type Props = NativeStackScreenProps<RootStackParamList, 'Home'>;
 
@@ -518,6 +520,14 @@ function WelcomeBlock({
 
 const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: '#fff' },
+  locationSelector: { marginTop: 8, marginBottom: 18, padding: 14, borderRadius: 18, backgroundColor: '#f1f5f9', borderWidth: 1, borderColor: '#e2e8f0' },
+  locationEyebrow: { color: '#64748b', fontSize: 10, fontWeight: '900', letterSpacing: 1 },
+  locationTitle: { color: '#0f172a', fontSize: 17, fontWeight: '900', marginTop: 4 },
+  locationChoices: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginTop: 12 },
+  locationChoice: { paddingHorizontal: 15, paddingVertical: 9, borderRadius: 999, backgroundColor: '#fff', borderWidth: 1, borderColor: '#cbd5e1' },
+  locationChoiceSelected: { backgroundColor: '#064e3b', borderColor: '#064e3b' },
+  locationChoiceText: { color: '#334155', fontWeight: '800' },
+  locationChoiceTextSelected: { color: '#fff' },
   page: { paddingHorizontal: PAGE_PAD, paddingBottom: 30 },
   pressedHard: { transform: [{ scale: 0.94 }] },
   stickyHero: {
