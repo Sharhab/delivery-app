@@ -691,7 +691,7 @@ Dropoff: ${dropoffAddress}`,
 
             Alert.alert(
               "Outside Service Area",
-              serviceAreaMessage()
+              serviceAreaMessage(serviceLocation?.state || "Kaduna")
             );
 
             return;
