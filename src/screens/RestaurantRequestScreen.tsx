@@ -86,7 +86,7 @@ export default function RestaurantRequestScreen({ route, navigation }: Props) {
       <Text style={s.label}>Full name</Text><TextInput style={s.input} value={name} onChangeText={setName} placeholder="Enter your full name"/>
       <Text style={s.label}>Phone number</Text><TextInput style={s.input} value={phone} onChangeText={setPhone} keyboardType="phone-pad" placeholder="08012345678"/>
       <Text style={s.label}>Email for payment receipt</Text><TextInput style={s.input} value={email} onChangeText={setEmail} keyboardType="email-address" autoCapitalize="none"/>
-      <LocationSearchInput label="Delivery location" icon="🏁" placeholder="Search delivery address in Kaduna" value={address} onChangeAddress={v=>{setAddress(v);setDropoff(null);setConfirmedQuote(null);}} onSelectLocation={(p,a)=>{setDropoff({...p,address:a});setAddress(a);setError("");setConfirmedQuote(null);}} onServiceAreaFail={()=>setError(serviceAreaMessage())}/>
+      <LocationSearchInput label="Delivery location" icon="🏁" placeholder="Search delivery address in your selected state" value={address} onChangeAddress={v=>{setAddress(v);setDropoff(null);setConfirmedQuote(null);}} onSelectLocation={(p,a)=>{setDropoff({...p,address:a});setAddress(a);setError("");setConfirmedQuote(null);}} onServiceAreaFail={()=>{getServiceLocation().then(location=>setError(serviceAreaMessage(location?.state || "Kaduna")));}}/>
       <Text style={s.label}>What should the rider buy?</Text>
       <TextInput style={[s.input,s.multiline]} value={instructions} onChangeText={setInstructions} multiline textAlignVertical="top" placeholder="Describe items, quantities, preferred brand or other instructions"/>
       <Text style={s.section}>Delivery option</Text>
