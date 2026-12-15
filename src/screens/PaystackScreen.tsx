@@ -51,6 +51,8 @@ export default function PaystackScreen({
     note,
     _rider,
     _restaurant,
+    customerName,
+    customerPhone,
   } = params;
 
   const { clear, lines } = useCart();
@@ -348,6 +350,12 @@ export default function PaystackScreen({
         paymentMethod: "paystack",
 
         paystackRef,
+
+        customerName: customerName || "Customer",
+
+        customerPhone: customerPhone || "",
+
+        deliveryAddress: address || "",
 
         address: address || "",
 
