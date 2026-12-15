@@ -13,6 +13,7 @@ import { NativeStackScreenProps } from '@react-navigation/native-stack';
 import { RootStackParamList } from '../types/navigation';
 import { api, toPublicImageUrl } from '../api/clients';
 import { useCart } from '../store/cart';
+import { getServiceLocation } from '../store/serviceLocation';
 
 type Props = NativeStackScreenProps<RootStackParamList, 'Menu'>;
 
@@ -51,7 +52,9 @@ export default function MenuScreen({ route, navigation }: Props) {
     (async () => {
       try {
         setLoading(true);
-        const data = await api.get<MenuResponse>(`/catalog/shops/${shopId}/menu`);
+        const location = await getServiceLocation();
+        if (!location?.tenantId) throw new Error("Please select a service location first.");
+        const data = await api.get<MenuResponse>(`/catalog/shops/${shopId}/menu?tenantId=${encodeURIComponent(location.tenantId)}`);
         if (!mounted) return;
         setShop(data.shop);
         setMenu(data.menu || []);
