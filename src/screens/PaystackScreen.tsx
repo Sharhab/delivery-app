@@ -236,9 +236,12 @@ export default function PaystackScreen({
      * The backend verifies the Paystack transaction
      * and calculates the final rider price itself.
      */
+    const serviceLocation = await getServiceLocation();
+    if (!serviceLocation?.tenantId) throw new Error("Please select a service location before paying.");
     const order = await api.post<CreatedOrder>(
       "/orders",
       {
+        tenantId: serviceLocation.tenantId,
         type: "rider",
 
         items: [],
@@ -330,9 +333,12 @@ export default function PaystackScreen({
      *
      * We do not send paymentStatus.
      */
+    const serviceLocation = await getServiceLocation();
+    if (!serviceLocation?.tenantId) throw new Error("Please select a service location before paying.");
     const order = await api.post<CreatedOrder>(
       "/orders",
       {
+        tenantId: serviceLocation.tenantId,
         type: "shop",
 
         shopId,
