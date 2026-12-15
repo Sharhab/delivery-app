@@ -6,7 +6,6 @@ import { api } from "../api/clients";
 import { getServiceLocation } from "../store/serviceLocation";
 import { isAddressInState, serviceAreaMessage } from "../utils/serviceArea";
 import LocationSearchInput from "../components/LocationSearchInput";
-import { isKadunaAddress, serviceAreaMessage } from "../utils/serviceArea";
 
 type Props = NativeStackScreenProps<RootStackParamList, "RestaurantRequest">;
 type Bike = { _id: string; name: string; description?: string; baseFare: number; pricePerKm: number; isActive?: boolean };
