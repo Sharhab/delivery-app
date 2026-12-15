@@ -67,6 +67,8 @@ export type RootStackParamList = {
     note?: string;
     _rider?: RiderPayload;
     _restaurant?: RestaurantOrderPayload;
+    customerName?: string;
+    customerPhone?: string;
   };
 
   Tracking: {
