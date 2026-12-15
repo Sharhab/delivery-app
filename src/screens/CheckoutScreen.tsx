@@ -10,6 +10,7 @@ import {
 } from "react-native";
 import { useCart } from "../store/cart";
 import { api } from "../api/clients";
+import { getServiceLocation } from "../store/serviceLocation";
 
 export default function CheckoutScreen({ navigation }: any) {
   const { lines, total, clear, shopIdInCart } = useCart();
@@ -43,7 +44,10 @@ export default function CheckoutScreen({ navigation }: any) {
     try {
       setSubmitting(true);
 
+      const serviceLocation = await getServiceLocation();
+      if (!serviceLocation?.tenantId) throw new Error("Please select a service location first.");
       const payload = {
+        tenantId: serviceLocation.tenantId,
         shopId: shopIdInCart,
         customerName: customerName.trim(),
         customerPhone: customerPhone.trim(),
