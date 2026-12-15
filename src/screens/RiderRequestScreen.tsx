@@ -686,7 +686,7 @@ Dropoff: ${dropoffAddress}`,
 
 
           if(
-            !isKadunaAddress(address)
+            !isAddressInState(address, (await getServiceLocation())?.state)
           ){
 
             Alert.alert(
