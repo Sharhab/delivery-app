@@ -255,7 +255,7 @@ function ReadyRiderCard() {
 export default function HomeScreen({ navigation }: Props) {
   const insets = useSafeAreaInsets();
   const [query, setQuery] = useState('');
-  const [liveCategories] = useState<any[] | null>(null);
+  const [liveCategories, setLiveCategories] = useState<any[] | null>(null);
   const [serviceLocations, setServiceLocations] = useState<ServiceLocation[]>([]);
   const [selectedLocation, setSelectedLocation] = useState<ServiceLocation | null>(null);
   const [locationLoading, setLocationLoading] = useState(true);
@@ -280,6 +280,27 @@ export default function HomeScreen({ navigation }: Props) {
     setSelectedLocation(location);
     await setServiceLocation(location);
   };
+
+  useEffect(() => {
+    let active = true;
+    if (!selectedLocation?.tenantId) return;
+    api.get<any[]>(`/catalog/categories?tenantId=${encodeURIComponent(selectedLocation.tenantId)}`)
+      .then(items => {
+        if (!active) return;
+        const mapped = (Array.isArray(items) ? items : []).map(item => ({
+          id: item.key,
+          title: item.title,
+          subtitle: item.subtitle || '',
+          icon: item.icon || '🍽️',
+          colors: Array.isArray(item.colors) && item.colors.length >= 2 ? item.colors : ['#111827', '#334155'],
+        }));
+        const rider = categoriesLocal.find(item => item.id === 'rider');
+        if (rider && !mapped.some(item => item.id === 'rider')) mapped.push(rider);
+        setLiveCategories(mapped.length ? mapped : categoriesLocal);
+      })
+      .catch(error => { console.log('TENANT CATEGORIES LOAD FAILED', error); if (active) setLiveCategories(categoriesLocal); });
+    return () => { active = false; };
+  }, [selectedLocation?.tenantId]);
 
   const handleCategoryPress = (item: any) => {
     const key = normalizeCategoryKey(item.id || item.key || item.title);
