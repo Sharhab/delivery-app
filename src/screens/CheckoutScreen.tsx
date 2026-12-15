@@ -24,8 +24,8 @@ export default function CheckoutScreen({ navigation }: any) {
     !!shopIdInCart &&
     lines.length > 0 &&
     customerName.trim().length >= 2 &&
-    customerPhone.replace(/\\D/g, "").length >= 10 &&
-    /^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(email.trim()) &&
+    customerPhone.replace(/\D/g, "").length >= 10 &&
+    /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim()) &&
     address.trim().length >= 5 &&
     total > 0
   ), [shopIdInCart, lines.length, customerName, customerPhone, email, address, total]);
@@ -46,7 +46,7 @@ export default function CheckoutScreen({ navigation }: any) {
       email: email.trim(),
       shopId: shopIdInCart,
       address: address.trim(),
-      note: [`Customer: ${customerName.trim()}`, note.trim()].filter(Boolean).join("\\n"),
+      note: [`Customer: ${customerName.trim()}`, note.trim()].filter(Boolean).join("\n"),
       customerName: customerName.trim(),
       customerPhone: customerPhone.trim(),
     });
