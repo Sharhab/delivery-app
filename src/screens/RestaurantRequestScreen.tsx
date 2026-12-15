@@ -3,6 +3,8 @@ import { ActivityIndicator, Alert, KeyboardAvoidingView, Platform, Pressable, Sc
 import { NativeStackScreenProps } from "@react-navigation/native-stack";
 import type { RootStackParamList, LocationPoint } from "../types/navigation";
 import { api } from "../api/clients";
+import { getServiceLocation } from "../store/serviceLocation";
+import { isAddressInState, serviceAreaMessage } from "../utils/serviceArea";
 import LocationSearchInput from "../components/LocationSearchInput";
 import { isKadunaAddress, serviceAreaMessage } from "../utils/serviceArea";
 
@@ -32,7 +34,7 @@ export default function RestaurantRequestScreen({ route, navigation }: Props) {
 
   useEffect(() => {
     let active=true;
-    api.get<Bike[]>("/catalog/rider-bikes").then(data => {
+    (async () => { const location = await getServiceLocation(); if (!location?.tenantId) throw new Error("Please select a service location first."); return api.get<Bike[]>(`/catalog/rider-bikes?tenantId=${encodeURIComponent(location.tenantId)}`); })().then(data => {
       if(!active)return;
       const available=Array.isArray(data)?data.filter(b=>b.isActive!==false):[];
       setBikes(available); if(available[0])setBikeId(available[0]._id);
@@ -49,7 +51,8 @@ export default function RestaurantRequestScreen({ route, navigation }: Props) {
 
   async function continuePayment(){
     if(!Number.isFinite(pickup.latitude)||!Number.isFinite(pickup.longitude)){Alert.alert("Restaurant GPS missing","This restaurant has not saved valid pickup coordinates.");return;}
-    if(!dropoff||!isKadunaAddress(dropoff.address)){Alert.alert("Delivery location required",serviceAreaMessage());return;}
+    const serviceLocation = await getServiceLocation();
+    if(!serviceLocation || !dropoff || !isAddressInState(dropoff.address, serviceLocation.state)){Alert.alert("Delivery location required",serviceAreaMessage(serviceLocation?.state || "Kaduna"));return;}
     if(name.trim().length<2||phone.replace(/\D/g,"").length<10){Alert.alert("Customer details required","Enter your full name and valid phone number.");return;}
     if(!bike||fee<=0){Alert.alert("Delivery unavailable","Choose an available delivery option.");return;}
     if (confirmedQuote) {
@@ -60,6 +63,7 @@ export default function RestaurantRequestScreen({ route, navigation }: Props) {
       setQuoting(true);
       const quote = await api.post<{ quoteToken: string; distanceKm: number; deliveryFee: number }>("/orders/restaurant-quote", {
         shopId: shop._id,
+        tenantId: serviceLocation.tenantId,
         bikeId: bike._id,
         deliveryAddress: dropoff.address,
         dropoff: { latitude: dropoff.latitude, longitude: dropoff.longitude, address: dropoff.address },
