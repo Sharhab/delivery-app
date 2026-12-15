@@ -34,10 +34,8 @@ import {
   toPublicImageUrl,
 } from "../api/clients";
 
-import {
-  isKadunaAddress,
-  serviceAreaMessage,
-} from "../utils/serviceArea";
+import { isAddressInState, serviceAreaMessage } from "../utils/serviceArea";
+import { getServiceLocation } from "../store/serviceLocation";
 
 import LocationSearchInput from "../components/LocationSearchInput";
 
@@ -209,10 +207,9 @@ export default function RiderRequestScreen({
           setBikesError(null);
 
 
-          const response =
-            await api.get<RiderBike[]>(
-              "/catalog/rider-bikes"
-            );
+          const location = await getServiceLocation();
+          if (!location?.tenantId) throw new Error("Please select a service location first.");
+          const response = await api.get<RiderBike[]>(`/catalog/rider-bikes?tenantId=${encodeURIComponent(location.tenantId)}`);
 
 
           setBikes(
@@ -499,8 +496,7 @@ export default function RiderRequestScreen({
 
 
 
-  const goPay =
-    useCallback(() => {
+  const goPay = useCallback(async () => {
 
 
       if(
@@ -513,10 +509,8 @@ export default function RiderRequestScreen({
 
 
 
-      if(
-        !isKadunaAddress(pickupAddress) ||
-        !isKadunaAddress(dropoffAddress)
-      ){
+      const serviceLocation = await getServiceLocation();
+      if (!serviceLocation || !isAddressInState(pickupAddress, serviceLocation.state) || !isAddressInState(dropoffAddress, serviceLocation.state)) {
 
         Alert.alert(
           "Outside Service Area",
@@ -685,9 +679,8 @@ Dropoff: ${dropoffAddress}`,
 
 
 
-          if(
-            !isAddressInState(address, (await getServiceLocation())?.state)
-          ){
+          const serviceLocation = await getServiceLocation();
+          if (!serviceLocation || !isAddressInState(address, serviceLocation.state)) {
 
             Alert.alert(
               "Outside Service Area",
