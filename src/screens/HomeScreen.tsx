@@ -23,7 +23,7 @@ import type { RootStackParamList } from '../types/navigation';
 import { categories as categoriesLocal } from '../data/categories';
 import { api } from '../api/clients';
 import { getServiceLocation, setServiceLocation, type ServiceLocation } from '../store/serviceLocation';
-import { api } from '../api/clients';
+
 
 type Props = NativeStackScreenProps<RootStackParamList, 'Home'>;
 
