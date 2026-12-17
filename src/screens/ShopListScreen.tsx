@@ -524,6 +524,23 @@ const styles = StyleSheet.create({
     fontSize: 12,
     fontWeight: '700',
   },
+  requestRiderBtn: {
+    paddingHorizontal: 16,
+    paddingVertical: 11,
+    borderRadius: 14,
+    backgroundColor: '#047857',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  requestButtonDisabled: {
+    backgroundColor: '#94a3b8',
+    opacity: 0.7,
+  },
+  requestButtonPressed: {
+    opacity: 0.82,
+    transform: [{ scale: 0.97 }],
+  },
+  requestRiderText: { color: '#fff', fontSize: 13, fontWeight: '900' },
   viewMenuBtn: {
     paddingHorizontal: 16,
     paddingVertical: 11,
