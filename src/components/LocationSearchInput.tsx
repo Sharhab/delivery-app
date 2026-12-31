@@ -51,14 +51,6 @@ export default function LocationSearchInput({
   const [results, setResults] = useState<Suggestion[]>([]);
 
 const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
-  function isInsideState(point: LatLng, state: string) {
-    // Broad state-level guardrails; address/state is also checked against Mapbox results.
-    const key = state.trim().toLowerCase();
-    if (key === "kano") return point.latitude >= 11.0 && point.latitude <= 13.2 && point.longitude >= 7.5 && point.longitude <= 9.5;
-    if (key === "kaduna") return point.latitude >= 9.2 && point.latitude <= 11.8 && point.longitude >= 6.0 && point.longitude <= 8.8;
-    return false;
-  }
-
   async function searchLocation(text: string) {
     onChangeAddress(text);
 
@@ -82,7 +74,7 @@ const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
         const response = await axios.get(
           `https://api.mapbox.com/geocoding/v5/mapbox.places/${encodeURIComponent(
-            text
+            `${text}, ${state}, Nigeria`
           )}.json`,
           {
             params: {
@@ -96,19 +88,18 @@ const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
               limit: 8,
 
-              proximity: state.toLowerCase() === "kano" ? "8.5167,12.0000" : "7.4381,10.5222",
-              bbox: state.toLowerCase() === "kano" ? "7.5,11.0,9.5,13.2" : "6.0,9.2,8.8,11.8",
+              // Bias the search toward the selected service state without
+              // hard-coded coordinates or bounding boxes for individual states.
+              // The returned address is validated against the selected state below.
+              types: "address,poi,place,locality,neighborhood",
 
-              // Better search types
-              types:
-                "address,poi,place,locality,neighborhood",
             },
           }
         );
 
         const features = (response.data.features || []).filter((item: Suggestion) => {
           const point = { latitude: item.center[1], longitude: item.center[0] };
-          return isAddressInState(item.place_name, state) && isInsideState(point, state);
+          return isAddressInState(item.place_name, state);
         });
 
         setResults(features);
@@ -135,7 +126,7 @@ const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
     const serviceLocationPromise = getServiceLocation();
     serviceLocationPromise.then(serviceLocation => {
-      if (!serviceLocation || !isAddressInState(address, serviceLocation.state) || !isInsideState(point, serviceLocation.state)) {
+      if (!serviceLocation || !isAddressInState(address, serviceLocation.state)) {
         onServiceAreaFail?.();
         setResults([]);
         return;
