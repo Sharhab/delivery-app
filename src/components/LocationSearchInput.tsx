@@ -97,10 +97,9 @@ const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
           }
         );
 
-        const features = (response.data.features || []).filter((item: Suggestion) => {
-          const point = { latitude: item.center[1], longitude: item.center[0] };
-          return isAddressInState(item.place_name, state);
-        });
+        const features = (response.data.features || []).filter((item: Suggestion) =>
+          isAddressInState(item.place_name, state)
+        );
 
         setResults(features);
       } catch (error) {
