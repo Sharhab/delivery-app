@@ -3,7 +3,7 @@ import {
   View, Text, TextInput, ActivityIndicator, StyleSheet, TouchableOpacity,
 } from "react-native";
 import axios from "axios";
-import { isAddressInState } from "../utils/serviceArea";
+import { isMapboxFeatureInState } from "../utils/serviceArea";
 import { getServiceLocation } from "../store/serviceLocation";
 
 type LatLng = { latitude: number; longitude: number };
@@ -17,7 +17,7 @@ type Props = {
   onServiceAreaFail?: () => void;
   disabled?: boolean;
 };
-type Suggestion = { id: string; place_name: string; center: [number, number] };
+type Suggestion = { id: string; place_name: string; center: [number, number]; context?: Array<{ id?: string; text?: string }> };
 
 export default function LocationSearchInput({
   label, placeholder, icon, value, onChangeAddress, onSelectLocation,
@@ -70,13 +70,13 @@ export default function LocationSearchInput({
         // and keep only results belonging to the selected service state.
         let response = await request(`${text.trim()}, ${state}, Nigeria`);
         let features: Suggestion[] = (response.data?.features || []).filter(
-          (item: Suggestion) => isAddressInState(item.place_name, state)
+          (item: Suggestion) => isMapboxFeatureInState(item, state)
         );
 
         if (features.length === 0) {
           response = await request(`${text.trim()}, Nigeria`);
           features = (response.data?.features || []).filter(
-            (item: Suggestion) => isAddressInState(item.place_name, state)
+            (item: Suggestion) => isMapboxFeatureInState(item, state)
           );
         }
 
@@ -101,7 +101,7 @@ export default function LocationSearchInput({
 
   async function selectPlace(item: Suggestion) {
     const serviceLocation = await getServiceLocation();
-    if (!serviceLocation || !isAddressInState(item.place_name, serviceLocation.state)) {
+    if (!serviceLocation || !isMapboxFeatureInState(item, serviceLocation.state)) {
       onServiceAreaFail?.();
       setResults([]);
       return;
